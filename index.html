@@ -12,10 +12,27 @@
             --gold: #D4AF37; --gold-dark: #B8860B;
             --black: #0a0a0a; --black-light: #1a1a1a; --black-card: #141414;
             --text-gray: #aaaaaa; --green: #2ecc71; --red: #e74c3c; --apex: #00d2ff; --purple: #9b59b6;
+            --warning: #f39c12; --danger: #e74c3c;
         }
-        body { background-color: var(--black); color: #fff; min-height: 100vh; overflow-x: hidden; padding-bottom: 20px; }
+        body { background-color: var(--black); color: #fff; min-height: 100vh; overflow-x: hidden; padding-bottom: 60px; }
         .screen { display: none; min-height: 100vh; padding: 20px; }
         .screen.active { display: block; }
+
+        /* نوار خبری متحرک */
+        #news-ticker-container {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 40px;
+            background: rgba(243, 156, 18, 0.9); color: #000; font-weight: bold;
+            overflow: hidden; z-index: 900; display: flex; align-items: center;
+            border-top: 2px solid #fff;
+        }
+        #news-ticker {
+            display: inline-block; white-space: nowrap;
+            animation: ticker 25s linear infinite; padding-left: 100%;
+        }
+        @keyframes ticker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
 
         /* بنر پیام مدیر */
         #admin-banner { display: none; background: linear-gradient(90deg, #ff416c, #ff4b2b); color: white; padding: 10px 20px; text-align: center; font-size: 14px; font-weight: bold; margin-bottom: 15px; border-radius: 10px; box-shadow: 0 4px 15px rgba(255, 75, 43, 0.4); animation: pulseBanner 2s infinite; }
@@ -62,6 +79,7 @@
         .market-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
         .market-row .price { font-weight: bold; color: var(--apex); }
         .market-row .price.gold { color: var(--gold); }
+        .market-row .price.corruption { color: var(--danger); }
         .chart-container { width: 100%; height: 100px; margin-top: 10px; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; }
         canvas { width: 100%; height: 100%; display: block; }
 
@@ -72,14 +90,13 @@
         .action-btn { padding: 16px; border: none; border-radius: 14px; font-size: 14px; font-weight: bold; cursor: pointer; transition: all 0.2s; background: var(--black-light); color: #fff; border: 1px solid #333; }
         .action-btn:active { transform: scale(0.96); }
         .action-btn.buy { border-color: var(--green); color: var(--green); }
-        .action-btn.sell { border-color: var(--red); color: var(--red); }
         .action-btn.bank { border-color: var(--apex); color: var(--apex); }
         .action-btn.asset { border-color: var(--purple); color: var(--purple); }
         .action-btn.house { border-color: #f39c12; color: #f39c12; }
         .action-btn.stock { border-color: #3498db; color: #3498db; }
-        .action-btn.loan { border-color: #e67e22; color: #e67e22; }
         .action-btn.casino { border-color: #e91e63; color: #e91e63; }
-        .action-btn.leaderboard { border-color: var(--gold); color: var(--gold); grid-column: span 2; }
+        .action-btn.fixer { border-color: var(--danger); color: var(--danger); grid-column: span 2; }
+        .action-btn.profile { border-color: #ccc; color: #fff; grid-column: span 2; }
 
         /* لاگ */
         .log-box { background: var(--black-card); border-radius: 12px; padding: 16px; max-height: 150px; overflow-y: auto; border: 1px solid #222; }
@@ -90,12 +107,11 @@
         .log-entry.loss { color: var(--red); }
         .log-entry.crisis { color: #ff4444; font-weight: bold; }
         .log-entry.tax { color: #f39c12; }
-        .log-entry.quest { color: var(--purple); }
 
         /* مودال */
         .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
         .modal.active { display: flex; }
-        .modal-content { background: var(--black-card); border: 1px solid #333; border-radius: 20px; padding: 25px; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+        .modal-content { background: var(--black-card); border: 1px solid #333; border-radius: 20px; padding: 25px; width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto; }
         .modal-content h3 { color: var(--apex); margin-bottom: 16px; text-align: center; border-bottom: 1px solid #333; padding-bottom: 10px; }
         .modal-content label { display: block; margin: 12px 0 6px; color: var(--text-gray); font-size: 14px; }
         .modal-buttons { display: flex; gap: 10px; margin-top: 20px; }
@@ -181,7 +197,6 @@
             </div>
         </header>
 
-        <!-- ماموریت‌های روزانه -->
         <div class="quest-box" id="quest-box">
             <div class="quest-title">🎯 ماموریت‌های روزانه (جایزه: ۵۰۰ اِیپکس)</div>
             <div id="quest-list"></div>
@@ -196,6 +211,10 @@
                 <span>📈 تورم فعلی:</span>
                 <span id="inflation-rate" class="price" style="color: #f39c12;">10%</span>
             </div>
+            <div class="market-row">
+                <span>🕵️ میزان فساد:</span>
+                <span id="corruption-rate" class="price corruption">0</span>
+            </div>
             <div class="chart-container"><canvas id="market-chart"></canvas></div>
         </div>
 
@@ -207,15 +226,22 @@
             <button id="assets-btn" class="action-btn asset">خرید کالا (سوداگری)</button>
             <button id="houses-btn" class="action-btn house">خرید ملک و اجاره</button>
             <button id="stock-btn" class="action-btn stock">📈 بازار سهام</button>
-            <button id="loan-btn" class="action-btn loan">💸 وام و بدهی</button>
             <button id="casino-btn" class="action-btn casino">🎰 کازینو (شانس)</button>
-            <button id="leaderboard-btn" class="action-btn leaderboard">🏆 جدول رتبه‌بندی</button>
+            <button id="loan-btn" class="action-btn loan" style="border-color:#e67e22; color:#e67e22; grid-column: span 2;">💸 وام و بدهی</button>
+            <button id="fixer-btn" class="action-btn fixer">🕵️ دلال اطلاعات (خرید پیش‌بینی)</button>
+            <button id="profile-btn" class="action-btn profile">👤 پروفایل و تغییر نام</button>
+            <button id="leaderboard-btn" class="action-btn" style="border-color: var(--gold); color: var(--gold); grid-column: span 2;">🏆 جدول رتبه‌بندی</button>
         </div>
 
         <div class="log-box">
             <h3>گزارش رویدادها</h3>
             <div id="log-content"></div>
         </div>
+    </div>
+
+    <!-- نوار خبری پایین -->
+    <div id="news-ticker-container">
+        <div id="news-ticker">در حال بارگذاری اخبار...</div>
     </div>
 
     <!-- مودال -->
@@ -230,22 +256,22 @@
     </div>
 
     <script>
-        // ========== صداها (لینک‌های مستقیم) ==========
+        // ========== صداها ==========
         const sounds = {
-            coin: new Audio('https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3'), // صدای سکه
-            alarm: new Audio('https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3'), // صدای هشدار
-            click: new Audio('https://cdn.pixabay.com/download/audio/2022/03/15/audio_2a2b5c7b6e.mp3')  // صدای کلیک
+            coin: new Audio('https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3'),
+            alarm: new Audio('https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3'),
+            click: new Audio('https://cdn.pixabay.com/download/audio/2022/03/15/audio_2a2b5c7b6e.mp3')
         };
         function playSound(name) { sounds[name].currentTime = 0; sounds[name].play().catch(e => {}); }
 
-        // ========== آدرس سرور تنظیمات ==========
+        // ========== تنظیمات ==========
         const CONFIG_URL = 'https://gist.githubusercontent.com/boribor627-gif/170ffccfa224f37ffa8ee28056b30366/raw';
         let remoteConfig = { admin_message: "", gold_price_boost: 1.0, inflation_boost: 1.0, maintenance_mode: false };
 
-        const TIME_SPEED_MS = 60000; // 1 دقیقه = 1 روز
-        const SAVE_KEY = 'apexTycoonSave';
+        const TIME_SPEED_MS = 60000; // 1 دقیقه واقعی = 1 روز بازی
+        const SAVE_KEY = 'apexTycoonSave_v2';
+        const RENT_INTERVAL_MS = 2 * 60 * 60 * 1000; // هر 2 ساعت اجاره
 
-        // ========== استیت بازی ==========
         const gameState = {
             playerName: '', money: 5000, month: 1, day: 1, inflation: 0.10, 
             goldPrice: 250, goldHistory: [], goldGrams: 0,
@@ -255,22 +281,22 @@
                 { id: 's1', name: 'شرکت معادن اِیپکس', price: 100, history: [100, 100, 100] },
                 { id: 's2', name: 'تکنولوژی بلک‌گیت', price: 500, history: [500, 500, 500] }
             ],
-            stockHoldings: {}, // { s1: qty, s2: qty }
+            stockHoldings: {},
             loan: { amount: 0, dueMonth: 0 },
-            level: 0, // 0: کارآموز, 1: تاجر, 2: سرمایه‌دار, 3: ابر سرمایه‌دار, 4: سلطان بازار
-            quests: [], // ماموریت‌های روزانه
-            questsDone: false,
+            level: 0,
+            quests: [], questsDone: false,
+            corruption: 0, blackMarketCount: 0, fixerAdvice: null,
             players: [
                 { name: 'آرتور (مدیر بلک‌گیت)', wealth: 15000 },
                 { name: 'لئون (رئیس بانک سرو)', wealth: 12000 },
                 { name: 'سارا (سوداگر بازار)', wealth: 8000 },
                 { name: 'داریوش (مالک املاک)', wealth: 5000 }
             ],
-            hasStarted: false
+            hasStarted: false, lastRentTime: 0
         };
 
         const LEVELS = ['کارآموز', 'تاجر', 'سرمایه‌دار', 'ابر سرمایه‌دار', 'سلطان بازار'];
-        const LEVEL_WEALTH = [0, 10000, 25000, 50000, 100000]; // ثروت لازم برای هر لول
+        const LEVEL_WEALTH = [0, 10000, 25000, 50000, 100000];
 
         const ASSET_ITEMS = [
             { id: 'carpet', name: 'فرش دستباف ابریشم', basePrice: 600, maxProfit: 0.15 },
@@ -285,6 +311,17 @@
             { id: 'saffron', name: 'زعفران اعلای صادراتی', basePrice: 280, maxProfit: 0.10 }
         ];
 
+        const NEWS_HEADLINES = [
+            "شایعه فرار مدیر بانک آتروم با سرمایه‌های مردم...",
+            "افزایش تنش‌های مرزی، قیمت نفت در بازار سیاه ۳ برابر شد!",
+            "وزیر اقتصاد به جرم اختلاس بازداشت شد.",
+            "تحریم‌های جدید علیه بلک‌گیت وضع شد.",
+            "کاهش ارزش اِیپکس در بازارهای جهانی.",
+            "قحطی گندم در راه است، قیمت مواد غذایی بالا می‌رود.",
+            "کشف یک شبکه قاچاق بزرگ قطعات الکترونیکی.",
+            "سرمایه‌گذاران به خرید طلا روی آوردند."
+        ];
+
         const $ = id => document.getElementById(id);
 
         // ========== ذخیره و لود ==========
@@ -292,7 +329,7 @@
             if (!gameState.hasStarted) return;
             try {
                 const saveData = { ...gameState };
-                delete saveData.hasStarted; // نیازی به ذخیره نیست
+                delete saveData.hasStarted;
                 localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
             } catch (e) { console.warn('خطا در ذخیره:', e); }
         }
@@ -343,13 +380,25 @@
             if (gameState.playerName) updateUI();
         }
 
-        // ========== شروع ==========
+        // ========== شروع برنامه ==========
         window.onload = async () => {
             await fetchRemoteConfig();
             if (remoteConfig.maintenance_mode) return;
+            
+            updateTicker();
+            setInterval(updateTicker, 30000);
+
             const loaded = loadGame();
             if (!loaded) showScreen('splash-screen');
         };
+
+        function updateTicker() {
+            let news = NEWS_HEADLINES[Math.floor(Math.random() * NEWS_HEADLINES.length)];
+            $('news-ticker').textContent = `📢 ${news}  |  `;
+            $('news-ticker').style.animation = 'none';
+            $('news-ticker').offsetHeight; 
+            $('news-ticker').style.animation = 'ticker 25s linear infinite';
+        }
 
         $('start-btn').addEventListener('click', () => { playSound('click'); showScreen('setup-screen'); });
 
@@ -359,6 +408,7 @@
 
             gameState.playerName = name;
             gameState.hasStarted = true;
+            gameState.lastRentTime = Date.now();
             $('display-name').textContent = name;
             
             showScreen('game-screen');
@@ -385,7 +435,6 @@
         }
 
         function startGameLoop() {
-            // نوسان قیمت‌ها
             setInterval(() => {
                 let goldChange = (Math.random() * 0.05) - 0.02;
                 gameState.goldPrice = Math.max(50, gameState.goldPrice * (1 + goldChange));
@@ -395,28 +444,44 @@
                 let inflChange = (Math.random() * 0.005) - 0.002; 
                 gameState.inflation = Math.max(0.10, Math.min(0.40, gameState.inflation + inflChange));
 
-                // نوسان سهام
                 gameState.stocks.forEach(s => {
-                    let stockChange = (Math.random() * 0.1) - 0.04; // نوسان شدیدتر
+                    let stockChange = (Math.random() * 0.1) - 0.04;
                     s.price = Math.max(10, s.price * (1 + stockChange));
                     s.history.push(s.price);
                     if(s.history.length > 20) s.history.shift();
                 });
 
+                if (gameState.blackMarketCount > 0) {
+                    gameState.corruption = Math.min(100, gameState.corruption + 0.5);
+                } else {
+                    gameState.corruption = Math.max(0, gameState.corruption - 0.2);
+                }
+
                 drawChart();
                 updateUI();
             }, 3000);
 
-            // گذر زمان
             setInterval(() => advanceDay(), TIME_SPEED_MS);
 
-            // نوسان ربات‌ها
             setInterval(() => {
                 gameState.players.forEach(p => {
                     let change = (Math.random() * 0.1) - 0.03;
                     p.wealth = Math.max(1000, p.wealth * (1 + change));
                 });
             }, 10000);
+
+            setInterval(() => {
+                if (!gameState.hasStarted) return;
+                let dailyRent = 0;
+                gameState.properties.forEach(p => { if (!p.isDestroyed) dailyRent += p.rent; });
+                if (dailyRent > 0) {
+                    gameState.money += dailyRent;
+                    addLog(`اجاره دوره‌ای دریافت شد: ${formatNum(dailyRent)} اِیپکس`, 'win');
+                    playSound('coin');
+                    updateUI();
+                    saveGame();
+                }
+            }, RENT_INTERVAL_MS);
         }
 
         function advanceDay() {
@@ -425,17 +490,9 @@
                 gameState.day = 1;
                 gameState.month++;
                 processMonthlyEvents();
-                generateQuests(); // ماموریت جدید هر ماه
+                generateQuests();
             }
             
-            let dailyRent = 0;
-            gameState.properties.forEach(p => { if (!p.isDestroyed) dailyRent += p.rent; });
-            if (dailyRent > 0) {
-                gameState.money += dailyRent;
-                addLog(`اجاره روزانه دریافت شد: ${formatNum(dailyRent)} اِیپکس`, 'win');
-            }
-
-            // رویداد تصادفی
             if (Math.random() < 0.10) triggerRandomCrisis();
 
             updateUI();
@@ -443,7 +500,6 @@
         }
 
         function processMonthlyEvents() {
-            // سود بانک‌ها
             if (gameState.investments.cerberus > 0) {
                 let profit = Math.round(gameState.investments.cerberus * (0.03 + Math.random() * 0.02));
                 gameState.investments.cerberus += profit;
@@ -465,7 +521,6 @@
                 }
             }
 
-            // مالیات
             let tax = Math.floor(gameState.totalSpent / 100);
             if (tax > 0) {
                 gameState.money -= tax;
@@ -473,15 +528,20 @@
                 gameState.totalSpent = 0; 
             }
 
-            // بررسی وام
+            if (gameState.corruption > 80 && Math.random() < 0.3) {
+                let seized = Math.round(gameState.money * 0.5);
+                gameState.money -= seized;
+                addLog(`🚨 به جرم فساد مالی، ${formatNum(seized)} اِیپکس از شما مصادره شد!`, 'crisis');
+                gameState.corruption = 50; 
+            }
+
             if (gameState.loan.amount > 0 && gameState.month >= gameState.loan.dueMonth) {
-                let payback = Math.round(gameState.loan.amount * 1.2); // 20% سود
+                let payback = Math.round(gameState.loan.amount * 1.2);
                 if (gameState.money >= payback) {
                     gameState.money -= payback;
                     gameState.loan = { amount: 0, dueMonth: 0 };
                     addLog(`وام شما تسویه شد. مبلغ: ${formatNum(payback)} اِیپکس`, 'win');
                 } else {
-                    // توقیف اموال
                     gameState.money = 0;
                     gameState.goldGrams = 0;
                     gameState.loan = { amount: 0, dueMonth: 0 };
@@ -489,7 +549,7 @@
                 }
             }
 
-            // چک لول آپ
+            gameState.fixerAdvice = null;
             checkLevelUp();
             saveGame();
         }
@@ -517,7 +577,7 @@
             if (q && !q.done) {
                 q.done = true;
                 gameState.money += q.reward;
-                addLog(`🎯 ماموریت انجام شد: ${q.text} (جایزه: ${q.reward} Apex)`, 'quest');
+                addLog(`🎯 ماموریت انجام شد: ${q.text} (جایزه: ${q.reward} Apex)`, 'win');
                 playSound('coin');
                 renderQuests();
                 updateUI();
@@ -525,7 +585,7 @@
             }
         }
 
-        // ========== رویدادهای تصادفی (Crisis) ==========
+        // ========== بحران‌ها ==========
         function triggerRandomCrisis() {
             const roll = Math.random();
             let eventHtml = '';
@@ -577,7 +637,7 @@
                 }
             } else if (action === 'sell_gold') {
                 let totalGoldValue = gameState.goldGrams * gameState.goldPrice;
-                gameState.money += totalGoldValue * 0.8; // با 20% ضرر
+                gameState.money += totalGoldValue * 0.8;
                 addLog(`طلاها با ۲۰٪ ضرر فروخته شد: ${formatNum(totalGoldValue * 0.8)} Apex`, 'loss');
                 gameState.goldGrams = 0;
             } else if (action === 'hold_gold') {
@@ -615,7 +675,7 @@
             updateUI(); saveGame();
         };
 
-        // ========== لول و درجه ==========
+        // ========== لول ==========
         function checkLevelUp() {
             let wealth = calculatePlayerWealth();
             let newLevel = 0;
@@ -636,6 +696,7 @@
             $('display-date').textContent = `${gameState.month} / ${gameState.day}`;
             $('gold-price').textContent = formatNum(Math.round(gameState.goldPrice)) + ' Apex';
             $('inflation-rate').textContent = Math.round(gameState.inflation * 100) + '%';
+            $('corruption-rate').textContent = Math.round(gameState.corruption);
 
             let html = `🥇 طلا: ${gameState.goldGrams.toFixed(2)} گرم<br>`;
             html += `🏦 سرو: ${formatNum(Math.round(gameState.investments.cerberus))} | آتروم: ${formatNum(Math.round(gameState.investments.atrum))} | بلک‌گیت: ${formatNum(Math.round(gameState.investments.blackgate))}<br>`;
@@ -644,6 +705,7 @@
             
             $('portfolio-display').innerHTML = html;
             $('display-level').textContent = LEVELS[gameState.level];
+            $('display-name').textContent = gameState.playerName;
         }
 
         function drawChart() {
@@ -709,7 +771,7 @@
                 if (total > gameState.money) return alert('پول کافی نداری!');
                 gameState.money -= total; gameState.goldGrams += amt; gameState.totalSpent += total;
                 addLog(`خرید ${amt} گرم طلا (${formatNum(total)} Apex)`, 'info');
-                completeQuest('q1'); // ماموریت خرید طلا
+                completeQuest('q1');
                 playSound('coin');
             } else {
                 if (amt > gameState.goldGrams) return alert('طلا کافی نداری!');
@@ -787,6 +849,8 @@
             gameState.money -= price;
             gameState.inventory[id] = (gameState.inventory[id] || 0) + 1;
             gameState.totalSpent += price;
+            gameState.blackMarketCount++;
+            gameState.corruption = Math.min(100, gameState.corruption + 2);
             addLog(`خرید کالا: ${id} (${formatNum(price)} Apex)`, 'info');
             playSound('coin');
             closeModal(); updateUI(); saveGame();
@@ -796,8 +860,10 @@
             if (!gameState.inventory[id] || gameState.inventory[id] <= 0) return alert('شما از این کالا ندارید!');
             gameState.money += price;
             gameState.inventory[id] -= 1;
+            gameState.blackMarketCount++;
+            gameState.corruption = Math.min(100, gameState.corruption + 1);
             addLog(`فروش کالا: ${id} (${formatNum(price)} Apex)`, 'win');
-            completeQuest('q2'); // ماموریت فروش
+            completeQuest('q2');
             playSound('coin');
             closeModal(); updateUI(); saveGame();
         };
@@ -808,12 +874,12 @@
             openModal('املاک و مستغلات', `
                 <div class="invest-card">
                     <h4>خونه ارزون</h4>
-                    <p>قیمت: ۱۵,۰۰۰ Apex | اجاره روزانه: ۱,۰۰۰</p>
+                    <p>قیمت: ۱۵,۰۰۰ Apex | اجاره هر ۲ ساعت: ۱,۰۰۰</p>
                     <button class="gold-btn" onclick="buyHouse('cheap', 15000, 1000)">خرید</button>
                 </div>
                 <div class="invest-card">
                     <h4>ویلای لوکس</h4>
-                    <p>قیمت: ۲۲,۰۰۰ Apex | اجاره روزانه: ۱,۹۰۰</p>
+                    <p>قیمت: ۲۲,۰۰۰ Apex | اجاره هر ۲ ساعت: ۱,۹۰۰</p>
                     <button class="gold-btn" onclick="buyHouse('villa', 22000, 1900)">خرید</button>
                 </div>
             `);
@@ -898,7 +964,7 @@
             const amt = Number($('loan-amt').value);
             if (!amt || amt <= 0 || amt > maxLoan) return alert('مبلغ نامعتبر یا بیشتر از حد مجاز!');
             gameState.money += amt;
-            gameState.loan = { amount: amt, dueMonth: gameState.month + 1 }; // سررسید یک ماه بعد
+            gameState.loan = { amount: amt, dueMonth: gameState.month + 1 };
             addLog(`دریافت وام: ${formatNum(amt)} Apex (سررسید: ماه ${gameState.loan.dueMonth})`, 'info');
             playSound('coin');
             closeModal(); updateUI(); saveGame();
@@ -932,13 +998,69 @@
             closeModal(); updateUI(); saveGame();
         };
 
+        // ========== دلال اطلاعات ==========
+        $('fixer-btn').addEventListener('click', () => {
+            playSound('click');
+            if (gameState.fixerAdvice) {
+                openModal('🕵️ دلال اطلاعات', `
+                    <p>دلال الان در دسترس نیست. او ماه بعد با اطلاعات جدید برمی‌گردد.</p>
+                    <p>اطلاعات فعلی: <strong>${gameState.fixerAdvice}</strong></p>
+                `);
+                return;
+            }
+            
+            let cost = Math.round(gameState.money * 0.05);
+            openModal('🕵️ دلال اطلاعات', `
+                <p>دلال می‌گوید: «اطلاعاتی دارم که می‌تونه پولت رو نجات بده یا چند برابر کنه. قیمتش ۵ درصد موجودیت الانته.»</p>
+                <p>هزینه: <span class="apex-text">${formatNum(cost)} Apex</span></p>
+                <button class="gold-btn" onclick="buyInfo(${cost})" style="margin-top:10px;">خرید اطلاعات</button>
+            `);
+        });
+
+        window.buyInfo = function(cost) {
+            if (gameState.money < cost) return alert('پول کافی نداری!');
+            gameState.money -= cost;
+            
+            const predictions = [
+                "ماه بعد بانک بلک‌گیت احتمالا فرار می‌کند. سرمایه‌ات را خارج کن.",
+                "قیمت طلا ماه بعد ۳۰ درصد افزایش می‌یابد. بخر.",
+                "یک بحران سیاسی در راه است. کالاهای اساسی بخر.",
+                "دولت قصد دارد مالیات را دو برابر کند. خرج نکن."
+            ];
+            gameState.fixerAdvice = predictions[Math.floor(Math.random() * predictions.length)];
+            addLog(`🕵️ اطلاعات خریداری شد: ${gameState.fixerAdvice}`, 'info');
+            playSound('coin');
+            closeModal(); updateUI(); saveGame();
+        };
+
+        // ========== پروفایل (تغییر نام) ==========
+        $('profile-btn').addEventListener('click', () => {
+            playSound('click');
+            openModal('👤 پروفایل بازیکن', `
+                <p>نام فعلی: <strong>${gameState.playerName}</strong></p>
+                <label>نام جدید:</label>
+                <input type="text" id="new-name-input" class="gold-input" placeholder="نام جدید را وارد کنید...">
+                <button class="gold-btn" onclick="changeName()" style="margin-top:10px;">تغییر نام</button>
+            `);
+        });
+
+        window.changeName = function() {
+            const newName = $('new-name-input').value.trim();
+            if (!newName) return alert('نام نمی‌تواند خالی باشد!');
+            gameState.playerName = newName;
+            $('display-name').textContent = newName;
+            addLog(`👤 نام شما به ${newName} تغییر یافت.`, 'info');
+            closeModal();
+            updateUI();
+            saveGame();
+        };
+
         // ========== رتبه‌بندی ==========
         function calculatePlayerWealth() {
             let wealth = gameState.money;
             wealth += gameState.goldGrams * gameState.goldPrice;
             wealth += gameState.investments.cerberus + gameState.investments.atrum + gameState.investments.blackgate;
             gameState.properties.forEach(p => { if (!p.isDestroyed) wealth += (p.type === 'villa' ? 22000 : 15000); });
-            // ارزش سهام
             Object.keys(gameState.stockHoldings).forEach(id => {
                 const stock = gameState.stocks.find(s => s.id === id);
                 if (stock) wealth += gameState.stockHoldings[id] * stock.price;
@@ -977,4 +1099,4 @@
         window.addEventListener('resize', drawChart);
     </script>
 </body>
-</html>
+</html> 
